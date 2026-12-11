@@ -55,6 +55,7 @@ td button.n:hover{background:color-mix(in srgb,var(--cc,var(--ac)) 14%,transpare
 .mb{overflow:auto;padding:0 12px 12px}
 .mb th,.mb td{text-align:left;font-size:12.5px}
 .mb th{position:sticky;top:0}
+.adm{display:none}body.admin .adm{display:inline-block}
 .sig{position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;padding:5px 12px;border-radius:999px;font:600 12px system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#d2146b,#7a1fa2);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 @media print{.bar,.sig,#upl,.ov{display:none!important}.card,.kpi{box-shadow:none;break-inside:avoid}}
 </style>
@@ -80,8 +81,8 @@ td button.n:hover{background:color-mix(in srgb,var(--cc,var(--ac)) 14%,transpare
       <button id="b16">4 PM</button>
       <button id="now">Now</button>
       <button id="dlall" class="pri">Download all pending</button>
-      <button id="chg">Open another file</button>
-      <button id="pub" title="Removes name, address and phone numbers">Create public data file</button>
+      <button id="chg" class="adm">Open another file</button>
+      <button id="pub" class="adm pri" title="Removes name, address and phone numbers">Download data.json</button>
     </div>
     <p class="note" id="asnote"></p>
     <div class="kpis" id="kpis"></div>
@@ -269,7 +270,7 @@ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');if(e.dataTransfer
 $('file').onchange=e=>{if(e.target.files[0])read(e.target.files[0])};
 function read(f){
   const x=/\.(xlsx|xlsm|xlsb|xls)$/i.test(f.name),r=new FileReader();
-  r.onload=()=>{try{x?loadXl(new Uint8Array(r.result),f.name):load(r.result,f.name)}catch(e){$('err').textContent='Could not read file: '+e.message}};
+  r.onload=()=>{try{const ok=x?loadXl(new Uint8Array(r.result),f.name):load(r.result,f.name);if(ok)adminLoaded=true}catch(e){$('err').textContent='Could not read file: '+e.message}};
   x?r.readAsArrayBuffer(f):r.readAsText(f);
 }
 $('fc').onchange=()=>{cascade();render()};
@@ -283,21 +284,29 @@ $('mx').onclick=()=>$('ov').classList.remove('show');
 $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').classList.remove('show')};
 $('pub').onclick=()=>{
   const PII=['Name','FatherName','Address','Mobile','MobileNo','AlternateNumber','Hrs'];
-  const cols=hdr.filter(h=>!PII.includes(h)&&h!=='SnapshotTime').concat('SnapshotTime');
-  const r=slotFor(rows),snap=r?iso(r.slot):'';
-  const lines=[cols.map(q).join(',')];
-  rows.filter(o=>o._pend&&o._dt&&o._t).forEach(o=>lines.push(cols.map(k=>k==='ComplaintType'?o._t:k==='SnapshotTime'?snap:o[k]).map(q).join(',')));
-  saveBlob(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'complaints.csv');
+  const cols=hdr.filter(h=>!PII.includes(h)&&h!=='SnapshotTime');
+  const r=slotFor(rows);
+  const data=rows.filter(o=>o._pend&&o._dt&&o._t).map(o=>{const x={};cols.forEach(k=>x[k]=k==='ComplaintType'?o._t:o[k]);return x});
+  saveBlob(new Blob([JSON.stringify({snapshot:r?iso(r.slot):'',generated:iso(new Date()),rows:data})],{type:'application/json'}),'data.json');
 };
+if(/admin/.test(location.search)||location.protocol==='file:')document.body.classList.add('admin');
+let adminLoaded=false;
 let lastText='';
 async function live(first){
+  if(adminLoaded)return;
   try{
-    const r=await fetch('data/complaints.csv?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
     const t=await r.text();
-    if(t!==lastText){lastText=t;load(t,'complaints.csv')}
-    $('live').textContent='Live data · checked '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  }catch(e){if(first)$('err').textContent='Live data file (data/complaints.csv) not found. You can open the CCC file manually.'}
+    if(t!==lastText){
+      lastText=t;const j=JSON.parse(t);
+      if(!j.rows.length){$('meta').textContent='No pending NOC / TCF complaints in the latest data.';return}
+      const cols=Object.keys(j.rows[0]);
+      const tbl=[[...cols,'SnapshotTime'],...j.rows.map(o=>[...cols.map(k=>o[k]),j.snapshot||''])];
+      ingest(tbl,'data.json');
+    }
+    $('live').textContent='Live data · updated '+(JSON.parse(t).generated||'').slice(0,16);
+  }catch(e){if(first)$('err').textContent='Live data file (data.json) not found. Upload data.json to the repository.'}
 }
 live(true);setInterval(live,300000);
 </script>
