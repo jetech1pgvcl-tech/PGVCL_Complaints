@@ -15,15 +15,20 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 320px at 12% -80px,color-mix(in srgb,#d2146b 15%,transparent),transparent),radial-gradient(700px 300px at 95% -60px,color-mix(in srgb,#7a1fa2 11%,transparent),transparent),var(--bg)}
 .wrap{max-width:1300px;margin:0 auto;padding:16px 16px 60px}
 .hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px 26px;margin-bottom:16px;border-radius:20px;color:#fff;background:linear-gradient(120deg,#3f0a2c 0%,#a30f55 42%,#d2146b 72%,#ff3d8b 100%);box-shadow:0 10px 30px rgba(210,20,107,.30)}
-.hl{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.logo{height:76px;width:auto;background:#fff;border-radius:18px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.hl{display:flex;align-items:center;gap:18px;flex-wrap:wrap;flex:1}
+.hl>div{flex:1;text-align:center}
+.logo{height:92px;width:auto;flex:none;background:#fff;border-radius:14px;padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .hero h1{font-size:26px;letter-spacing:-.3px;margin:2px 0 6px;font-weight:750;line-height:1.15}
 .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 .hero .sub{color:rgba(255,255,255,.92);font-size:13px;margin:0}
 .chip{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);padding:2px 12px;border-radius:999px;font-weight:650;font-size:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 18px rgba(16,24,40,.06)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.bar label{display:flex;flex-direction:column;font-size:11px;color:var(--mu);gap:3px;min-width:150px;flex:1;font-weight:600}
+.bar label{display:flex;flex-direction:column;font-size:14px;color:var(--ac);gap:5px;min-width:170px;flex:1;font-weight:750;letter-spacing:.02em}
+.bar select,.bar input{font-size:15px;padding:10px 12px;border:2px solid color-mix(in srgb,var(--ac) 35%,var(--bd));border-radius:12px;font-weight:600}
+.bar select:focus,.bar input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.bar button{font-size:15px;padding:10px 16px;border-radius:12px}
+#asnote{display:none}
 select,input,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
 button{cursor:pointer;font-weight:600}
 button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -87,7 +92,6 @@ td button.n:hover{background:color-mix(in srgb,var(--cc,var(--ac)) 14%,transpare
     <p class="note" id="asnote"></p>
     <div class="kpis" id="kpis"></div>
     <div class="card scroll"><table id="tbl"></table></div>
-    <p class="note">Tip: click any number (or the cards above) to see those complaints and download them as CSV. Age = time since complaint registration, as of the time selected above. Dates are read as MM-DD-YYYY (a date like 30-11-2026 is read as DD-MM automatically).</p>
   </div>
 </div>
 
@@ -99,7 +103,7 @@ td button.n:hover{background:color-mix(in srgb,var(--cc,var(--ac)) 14%,transpare
 <div class="sig">P N Thakar · JETech-1</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const B=[{l:'0–6 hr',c:'--b0'},{l:'6–12 hr',c:'--b1'},{l:'12–18 hr',c:'--b2'},{l:'18–24 hr',c:'--b3'},{l:'More than 24 hr',c:'--b4'}];
+const B=[{l:'0–6 hr',c:'--b0'},{l:'6–12 hr',c:'--b1'},{l:'12–18 hr',c:'--b2'},{l:'18–24 hr',c:'--b3'},{l:'> 24 Hr',c:'--b4'}];
 const $=id=>document.getElementById(id);
 let hdr=[],rows=[],view=[],cur=[],curTitle='',fname='';
 const short=s=>(s||'').replace(/^\d+-/,'');
@@ -225,7 +229,7 @@ function render(){
   const tf=t.createTFoot().insertRow();tf.insertCell().textContent='Total';
   all.forEach((a,i)=>tf.insertCell().appendChild(num(a,`All – ${B[i].l}`)));
   tf.insertCell().appendChild(num(view,'All – Total pending'));
-  $('meta').textContent=`${fname} · ${rows.length} rows · ${view.length} pending shown`+(skipped?` · ${skipped} pending rows skipped (date not readable)`:'');
+  $('meta').textContent=skipped?`${skipped} pending rows skipped (date not readable)`:'';
 }
 function num(a,title){
   if(!a.length){const s=document.createElement('span');s.className='z';s.textContent='–';return s}
